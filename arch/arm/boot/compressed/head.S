@@ -7,6 +7,7 @@
  */
 #include <linux/linkage.h>
 #include <asm/assembler.h>
+#include <asm/saimaa_diag.h>
 #include <asm/v7m.h>
 
 #include "efi-header.S"
@@ -228,6 +229,9 @@ start:
 #endif
 		mov	r7, r1			@ save architecture ID
 		mov	r8, r2			@ save atags pointer
+
+		/* saimaa diag stripe 0: decompressor entry */
+		saimaa_mark_phys r0, r1, r2, 0, 0x00ff0000
 
 #ifndef CONFIG_CPU_V7M
 		/*
@@ -639,6 +643,9 @@ not_relocated:	mov	r0, #0
 		add	r1, r1, r0		@ end of inflated image
 		bl	cache_clean_flush
 		bl	cache_off
+
+		/* saimaa diag stripe 1: decompressed, MMU/cache off */
+		saimaa_mark_phys r0, r1, r2, 1, 0x00ff8000
 
 #ifdef CONFIG_ARM_VIRT_EXT
 		mrs	r0, spsr		@ Get saved CPU boot mode

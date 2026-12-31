@@ -7,6 +7,7 @@
  *  All Rights Reserved
  */
 #include <asm/assembler.h>
+#include <asm/saimaa_diag.h>
 
 #define ATAG_CORE 0x54410001
 #define ATAG_CORE_SIZE ((2*4 + 3*4) >> 2)
@@ -79,6 +80,9 @@ __mmap_switched:
 	mov	r7, r1
 	mov	r8, r2
 	mov	r10, r0
+
+	/* saimaa diag stripe 3: MMU on, kernel linear mapping active */
+	saimaa_mark_virt r0, r1, r2, 3, 0x0000ff00
 
 	adr	r4, __mmap_switched_data
 	mov	fp, #0

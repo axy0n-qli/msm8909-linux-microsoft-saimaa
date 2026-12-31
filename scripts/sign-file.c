@@ -27,6 +27,8 @@
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/err.h>
+/* OpenSSL 4 removed ENGINE; only used for PKCS#11 URIs. */
+#define OPENSSL_ENGINE_STUBS 1
 #include <openssl/engine.h>
 
 /*

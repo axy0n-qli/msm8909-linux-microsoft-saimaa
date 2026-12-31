@@ -107,6 +107,7 @@
 #include <asm/bugs.h>
 #include <asm/setup.h>
 #include <asm/sections.h>
+#include <asm/saimaa_diag.h>
 #include <asm/cacheflush.h>
 
 #define CREATE_TRACE_POINTS
@@ -938,6 +939,8 @@ asmlinkage __visible void __init __no_sanitize_address start_kernel(void)
 	char *command_line;
 	char *after_dashes;
 
+	saimaa_diag_mark(4, 0x0000ffff);
+
 	set_task_stack_end_magic(&init_task);
 	smp_setup_processor_id();
 	debug_objects_early_init();
@@ -957,6 +960,7 @@ asmlinkage __visible void __init __no_sanitize_address start_kernel(void)
 	pr_notice("%s", linux_banner);
 	early_security_init();
 	setup_arch(&command_line);
+	saimaa_diag_mark(21, 0x00000080);
 	setup_boot_config();
 	setup_command_line(command_line);
 	setup_nr_cpu_ids();
@@ -1071,6 +1075,7 @@ asmlinkage __visible void __init __no_sanitize_address start_kernel(void)
 	 * this. But we do want output early, in case something goes wrong.
 	 */
 	console_init();
+	saimaa_diag_mark(22, 0x0080ff80);
 	if (panic_later)
 		panic("Too many boot %s vars at `%s'", panic_later,
 		      panic_param);
@@ -1511,12 +1516,15 @@ static int __ref kernel_init(void *unused)
 {
 	int ret;
 
+	saimaa_diag_mark(23, 0x00ff8080);
+
 	/*
 	 * Wait until kthreadd is all set-up.
 	 */
 	wait_for_completion(&kthreadd_done);
 
 	kernel_init_freeable();
+	saimaa_diag_mark(24, 0x00ffc000);
 	/* need to finish all async __init code before freeing the memory */
 	async_synchronize_full();
 

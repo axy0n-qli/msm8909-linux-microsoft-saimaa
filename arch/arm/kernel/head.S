@@ -13,6 +13,7 @@
 #include <linux/pgtable.h>
 
 #include <asm/assembler.h>
+#include <asm/saimaa_diag.h>
 #include <asm/cp15.h>
 #include <asm/domain.h>
 #include <asm/ptrace.h>
@@ -103,6 +104,9 @@ ENTRY(stext)
 #endif
 	@ ensure svc mode and all interrupts masked
 	safe_svcmode_maskall r9
+
+	/* saimaa diag stripe 2: decompressed kernel entry, MMU off */
+	saimaa_mark_phys r3, r4, r5, 2, 0x00ffff00
 
 	mrc	p15, 0, r9, c0, c0		@ get processor id
 	bl	__lookup_processor_type		@ r5=procinfo r9=cpuid
@@ -271,6 +275,15 @@ __create_page_tables:
 #else
 	str	r3, [r5]			@ Save physical end of kernel (LE)
 #endif
+
+	/* saimaa diag: map framebuffer 0x83200000 at linear 0xc3200000 */
+	movw	r0, #:lower16:(SAIMAA_FB_VIRT >> SECTION_SHIFT)
+	movt	r0, #:upper16:(SAIMAA_FB_VIRT >> SECTION_SHIFT)
+	add	r0, r4, r0, lsl #PMD_ENTRY_ORDER
+	movw	r3, #:lower16:SAIMAA_FB_PHYS
+	movt	r3, #:upper16:SAIMAA_FB_PHYS
+	orr	r3, r3, r7
+	str	r3, [r0]
 
 #ifdef CONFIG_XIP_KERNEL
 	/*

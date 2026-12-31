@@ -60,6 +60,7 @@
 #include <asm/memblock.h>
 #include <asm/virt.h>
 #include <asm/kasan.h>
+#include <asm/saimaa_diag.h>
 
 #include "atags.h"
 
@@ -361,6 +362,30 @@ static void __init cacheid_init(void)
  * already provide the required functionality.
  */
 extern struct proc_info_list *lookup_processor_type(unsigned int);
+
+void __attribute__((__noinline__, __no_stack_protector__))
+saimaa_diag_mark(int idx, u32 color)
+{
+	unsigned long v = SAIMAA_FB_VIRT + (unsigned long)idx * SAIMAA_STRIPE_BYTES;
+	volatile u32 *p = (volatile u32 *)v;
+	unsigned long i;
+
+	/*
+	 * Markers 0..12 run with the early section mapping installed by
+	 * head.S.  paging_init() replaces it and only maps the framebuffer
+	 * linearly when the DTB does not mark it no-map.  Skip the later
+	 * markers instead of faulting when booting with the main (no-map)
+	 * DTB, so the same zImage works with both DTBs.
+	 */
+	if (idx >= 13 && !memblock_is_map_memory(SAIMAA_FB_PHYS))
+		return;
+
+	for (i = 0; i < SAIMAA_STRIPE_WORDS; i++)
+		p[i] = color;
+	for (i = 0; i < SAIMAA_STRIPE_BYTES; i += 32)
+		asm volatile("mcr p15, 0, %0, c7, c10, 1" :: "r"(v + i) : "memory");
+	asm volatile("mcr p15, 0, %0, c7, c10, 4" :: "r"(0) : "memory");
+}
 
 void __init early_print(const char *str, ...)
 {
@@ -1122,6 +1147,8 @@ void __init setup_arch(char **cmdline_p)
 	machine_name = mdesc->name;
 	dump_stack_set_arch_desc("%s", mdesc->name);
 
+	saimaa_diag_mark(5, 0x000000ff);
+
 	if (mdesc->reboot_mode != REBOOT_HARD)
 		reboot_mode = mdesc->reboot_mode;
 
@@ -1130,32 +1157,41 @@ void __init setup_arch(char **cmdline_p)
 	/* populate cmd_line too for later use, preserving boot_command_line */
 	strlcpy(cmd_line, boot_command_line, COMMAND_LINE_SIZE);
 	*cmdline_p = cmd_line;
+	saimaa_diag_mark(6, 0x00ff00ff);
 
 	early_fixmap_init();
 	early_ioremap_init();
 
 	parse_early_param();
+	saimaa_diag_mark(7, 0x0080ffff);
 
 #ifdef CONFIG_MMU
 	early_mm_init(mdesc);
 #endif
+	saimaa_diag_mark(8, 0x0000ff80);
 	setup_dma_zone(mdesc);
 	xen_early_init();
 	arm_efi_init();
+	saimaa_diag_mark(9, 0x008000ff);
 	/*
 	 * Make sure the calculation for lowmem/highmem is set appropriately
 	 * before reserving/allocating any memory
 	 */
 	adjust_lowmem_bounds();
+	saimaa_diag_mark(10, 0x00808000);
 	arm_memblock_init(mdesc);
+	saimaa_diag_mark(11, 0x000080ff);
 	/* Memory may have been removed so recalculate the bounds. */
 	adjust_lowmem_bounds();
 
 	early_ioremap_reset();
+	saimaa_diag_mark(12, 0x00ffffff);
 
 	paging_init(mdesc);
+	saimaa_diag_mark(17, 0x0080ff00);
 	kasan_init();
 	request_standard_resources(mdesc);
+	saimaa_diag_mark(18, 0x00ff0080);
 
 	if (mdesc->restart) {
 		__arm_pm_restart = mdesc->restart;
@@ -1163,6 +1199,7 @@ void __init setup_arch(char **cmdline_p)
 	}
 
 	unflatten_device_tree();
+	saimaa_diag_mark(19, 0x008080ff);
 
 	arm_dt_init_cpu_maps();
 	psci_dt_init();
@@ -1196,6 +1233,8 @@ void __init setup_arch(char **cmdline_p)
 
 	if (mdesc->init_early)
 		mdesc->init_early();
+
+	saimaa_diag_mark(20, 0x00008080);
 }
 
 

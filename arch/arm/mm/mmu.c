@@ -22,6 +22,7 @@
 #include <asm/setup.h>
 #include <asm/smp_plat.h>
 #include <asm/tlb.h>
+#include <asm/saimaa_diag.h>
 #include <asm/highmem.h>
 #include <asm/system_info.h>
 #include <asm/traps.h>
@@ -1767,6 +1768,7 @@ void __init paging_init(const struct machine_desc *mdesc)
 
 	prepare_page_table();
 	map_lowmem();
+	saimaa_diag_mark(13, 0x00008000);
 	memblock_set_current_limit(arm_lowmem_limit);
 	pr_debug("lowmem limit is %08llx\n", (long long)arm_lowmem_limit);
 	/*
@@ -1774,9 +1776,11 @@ void __init paging_init(const struct machine_desc *mdesc)
 	 * be used
 	 */
 	map_kernel();
+	saimaa_diag_mark(14, 0x00800000);
 	dma_contiguous_remap();
 	early_fixmap_shutdown();
 	devicemaps_init(mdesc);
+	saimaa_diag_mark(15, 0x00ff80ff);
 	kmap_init();
 	tcm_init();
 
@@ -1786,6 +1790,7 @@ void __init paging_init(const struct machine_desc *mdesc)
 	zero_page = early_alloc(PAGE_SIZE);
 
 	bootmem_init();
+	saimaa_diag_mark(16, 0x00808080);
 
 	empty_zero_page = virt_to_page(zero_page);
 	__flush_dcache_page(NULL, empty_zero_page);
