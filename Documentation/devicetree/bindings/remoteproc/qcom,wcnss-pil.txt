@@ -84,6 +84,7 @@ and its resource dependencies. It is described by the following properties:
 	Usage: required
 	Value type: <string>
 	Definition: must be one of:
+		    "qcom,wcn3610",
 		    "qcom,wcn3620",
 		    "qcom,wcn3660",
 		    "qcom,wcn3660b",
